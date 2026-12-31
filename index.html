@@ -235,11 +235,11 @@
         <button class="opt" data-k="A"><span class="k">A</span><span>Install Npcap in WinPcap API-compatible Mode（WinPcap 兼容模式）</span></button>
         <button class="opt" data-k="B"><span class="k">B</span><span>Support loopback traffic</span></button>
         <button class="opt" data-k="C"><span class="k">C</span><span>Restrict Npcap driver's access to Administrators only</span></button>
-        <button class="opt" data-k="D"><span class="k">D</span><span>一个都不用勾，一路点下一步就行</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>一个都不用勾，勾了反而找不到网卡</span></button>
       </div>
       <div class="verdict"></div>
       <div class="ans"><span class="lbl">正确答案 A</span>
-        <p>安装时要勾选 WinPcap API 兼容模式。不勾的话，程序枚举不到网卡，界面上的网卡下拉框是空的或者打开网卡直接失败。</p>
+        <p>安装向导默认就勾着 WinPcap API 兼容模式，所以一路点下一步也能装上，但这一项必须始终保持勾选。手动把它取消掉的话，程序枚举不到网卡，界面上的网卡下拉框是空的，或者打开网卡直接失败。</p>
       </div>
     </div>
 
