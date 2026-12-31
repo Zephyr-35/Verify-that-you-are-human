@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>检测您是否为接受了九年义务教育的人类</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --text:#1b2230; --muted:#68727f;
+    --line:#e4e8ef; --accent:#1f5eff; --accent-soft:#eef2ff;
+    --ok:#12855a; --ok-soft:#e7f6ee; --bad:#c62828; --bad-soft:#fdecec;
+    --warn:#8a5a00; --warn-soft:#fff6e2;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",-apple-system,"Segoe UI",sans-serif;
+    font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased;
+  }
+  .page{max-width:880px;margin:0 auto;padding:40px 20px 80px}
+
+  /* ---------- 页头 ---------- */
+  .head{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:30px 32px 26px; box-shadow:0 1px 2px rgba(16,24,40,.04);
+  }
+  .brand{display:flex;align-items:center;gap:10px;color:var(--accent);font-size:13px;letter-spacing:.04em}
+  .brand i{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block}
+  h1{margin:0 0 8px;font-size:26px;line-height:1.35;letter-spacing:-.01em}
+  .lead{margin:0;color:var(--muted);font-size:14px}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .tag{background:#f7f9fc;border:1px solid var(--line);border-radius:999px;padding:5px 13px;font-size:13px;color:var(--muted)}
+  .tag b{color:var(--text);font-weight:600}
+
+  .howto{
+    margin-top:20px;padding:16px 18px;border-radius:12px;
+    background:var(--accent-soft);border:1px solid #dbe4ff;color:#22346b;font-size:13.5px;
+  }
+  .howto p{margin:0 0 6px}
+  .howto p:last-child{margin:0}
+
+  /* ---------- 统计条 ---------- */
+  .score{
+    position:sticky;top:0;z-index:20;margin:18px 0 0;
+    background:rgba(255,255,255,.94);backdrop-filter:blur(8px);
+    border:1px solid var(--line);border-radius:14px;
+    padding:12px 18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    box-shadow:0 4px 14px rgba(16,24,40,.06);
+  }
+  .score .item{font-size:13px;color:var(--muted)}
+  .score .item b{font-size:17px;color:var(--text);font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
+  .score .grow{flex:1}
+  .btn{
+    border:1px solid var(--line);background:#fff;color:var(--text);
+    border-radius:9px;padding:7px 14px;font-size:13px;cursor:pointer;
+    font-family:inherit;transition:.15s;
+  }
+  .btn:hover{border-color:#c9d2e3;background:#fafbfe}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#1a51e0;border-color:#1a51e0}
+
+  /* ---------- 结果面板 ---------- */
+  .result{
+    display:none;margin-top:16px;background:var(--card);
+    border:1px solid var(--line);border-radius:16px;padding:26px 28px 24px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04);
+  }
+  .result.show{display:block}
+  .grade{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .grade .big{font-size:46px;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .grade .of{color:var(--muted);font-size:14px}
+  .grade .lv{
+    margin-left:auto;font-size:13px;font-weight:700;color:var(--accent);
+    background:var(--accent-soft);border:1px solid #dbe4ff;border-radius:8px;padding:4px 12px;
+  }
+  .band{margin-top:16px;padding:13px 16px;border-radius:10px;background:var(--accent-soft);
+    border:1px solid #dbe4ff;color:#22346b;font-size:14px}
+  .band b{font-weight:700}
+  .band.huge{
+    font-size:92px;font-weight:800;line-height:1.1;letter-spacing:.08em;
+    text-align:center;padding:14px 16px 12px;
+  }
+  .weak{margin-top:10px;padding:13px 16px;border-radius:10px;background:var(--warn-soft);
+    border:1px solid #f2e0b8;color:var(--warn);font-size:13.5px}
+  table.sec{width:100%;border-collapse:collapse;margin-top:18px;font-size:13.5px}
+  table.sec th{
+    text-align:left;font-weight:600;color:var(--muted);font-size:12.5px;
+    padding:0 0 8px;border-bottom:1px solid var(--line);letter-spacing:.02em;
+  }
+  table.sec td{padding:9px 0;border-bottom:1px solid #f0f3f8;vertical-align:middle}
+  table.sec td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+  table.sec tr:last-child td{border-bottom:none}
+  .bar{height:6px;border-radius:3px;background:#eef1f7;overflow:hidden;min-width:70px}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+  .bar.low i{background:var(--bad)}
+  .bar.mid i{background:#c9971b}
+
+  /* ---------- 分区 ---------- */
+  section{margin-top:30px}
+  .sec-h{display:flex;align-items:baseline;gap:10px;margin:0 0 14px;padding-left:2px}
+  .sec-h h2{font-size:17px;margin:0;letter-spacing:-.01em}
+  .sec-h span{font-size:13px;color:var(--muted)}
+  .sec-h .rule{flex:1;height:1px;background:var(--line)}
+
+  .q{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:20px 22px;margin-bottom:12px;
+  }
+  .q.done-ok{border-color:#bfe3d0}
+  .q.done-bad{border-color:#f0c6c6}
+  .qh{display:flex;gap:10px;align-items:flex-start}
+  .no{
+    flex:none;min-width:26px;height:26px;border-radius:8px;background:#f2f5fa;
+    color:var(--muted);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;
+    font-variant-numeric:tabular-nums;
+  }
+  .qt{font-weight:600;font-size:15.5px;line-height:1.65}
+  .qt em{font-style:normal;color:var(--accent)}
+
+  .opts{margin:14px 0 0;display:grid;gap:8px}
+  .opt{
+    text-align:left;border:1px solid var(--line);background:#fbfcfe;border-radius:10px;
+    padding:11px 14px;font-size:14.5px;font-family:inherit;color:var(--text);
+    cursor:pointer;display:flex;gap:10px;align-items:flex-start;transition:.12s;line-height:1.6;
+  }
+  .opt:hover:not([disabled]){border-color:#b9c8ea;background:#f5f8ff}
+  .opt[disabled]{cursor:default}
+  .opt .k{
+    flex:none;width:22px;height:22px;border-radius:6px;background:#eef1f7;
+    color:var(--muted);font-size:12px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .opt.selected{border-color:var(--accent);background:var(--accent-soft)}
+  .opt.selected .k{background:var(--accent);color:#fff}
+  .opt.ok{border-color:#9fd8bb;background:var(--ok-soft)}
+  .opt.ok .k{background:#c6ecd9;color:#0d6b48}
+  .opt.bad{border-color:#f0bdbd;background:var(--bad-soft)}
+  .opt.bad .k{background:#f7d2d2;color:#a11f1f}
+  .opt.miss{border-color:#9fd8bb;background:#f4fbf7}
+  .opt.miss .k{background:#c6ecd9;color:#0d6b48}
+
+  .verdict{margin-top:12px;font-size:13.5px;font-weight:600;display:none}
+  .verdict.ok{color:var(--ok);display:block}
+  .verdict.bad{color:var(--bad);display:block}
+
+  .ans{
+    margin-top:14px;padding:14px 16px;border-radius:10px;
+    background:#fbfcfe;border:1px dashed #d8dfec;font-size:14px;color:#2b3444;
+    display:none;
+  }
+  .ans.show{display:block}
+  .ans .lbl{font-size:12px;color:var(--muted);letter-spacing:.04em;display:block;margin-bottom:6px}
+  .ans p{margin:0 0 8px}
+  .ans p:last-child{margin:0}
+  .ans .why{color:var(--muted);font-size:13px}
+
+  footer{margin-top:44px;color:var(--muted);font-size:12.5px;text-align:center;line-height:1.9}
+
+  @media (max-width:620px){
+    .page{padding:22px 12px 60px}
+    .head{padding:22px 20px}
+    h1{font-size:21px}
+    .score{gap:12px;padding:10px 14px}
+    .q{padding:16px 15px}
+    .result{padding:20px 18px}
+    .grade .big{font-size:36px}
+    .grade .lv{margin-left:0}
+  }
+  @media print{
+    body{background:#fff}
+    .score,.btn{display:none !important}
+    .ans{display:block !important;border-style:solid}
+    .q{break-inside:avoid}
+    .result{break-inside:avoid;border-color:#ccc}
+    .page{padding:0}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ================= 页头 ================= -->
+  <header class="head">
+    <h1>检测您是否为接受了九年义务教育的人类</h1>
+    <p class="lead">下面 25 道题不考背功，也不考智商，就想确认一件事：你到底是不是接受了九年义务教育的人类</p>
+    <div class="meta">
+      <span class="tag">一共 <b>25</b> 道</span>
+      <span class="tag">满分 <b>100</b> 分</span>
+    </div>
+  </header>
+
+  <!-- ================= 统计条 ================= -->
+  <div class="score">
+    <div class="item">已答<b id="s-answered">0</b>/25</div>
+    <div class="item" id="s-box" style="display:none">得分<b id="s-score">0</b>/100</div>
+    <div class="grow"></div>
+    <button class="btn primary" id="btn-submit">交卷</button>
+    <button class="btn" id="btn-retry" style="display:none">重新做一遍</button>
+  </div>
+
+  <!-- ================= 结果面板 ================= -->
+  <div class="result" id="result">
+    <div class="grade">
+      <div class="big" id="r-score">0</div>
+      <div class="of">分 / 100 · 答对 <span id="r-right">0</span> / 25 题</div>
+      <div class="lv" id="r-level">—</div>
+    </div>
+    <div class="band" id="r-band"></div>
+    <table class="sec">
+      <thead><tr><th>部分</th><th>题数</th><th style="width:38%">掌握情况</th><th class="n">得分</th></tr></thead>
+      <tbody id="r-table"></tbody>
+    </table>
+  </div>
+
+  <!-- ================= 一、装机准备 ================= -->
+  <section>
+    <div class="sec-h"><h2>一、装机准备</h2><span>8 题，每题 4 分，共 32 分</span><span class="rule"></span></div>
+
+    <div class="q" data-sec="prep" data-answer="C">
+      <div class="qh"><div class="no">1</div><div class="qt">Npcap 应该装在哪台电脑上？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>只装在主机（发送端那台）</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>只装在副机（接收端那台）</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>主机和副机都要装</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>只要卡密激活成功，就不用装 Npcap</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 C</span>
+        <p>两个程序都靠 Npcap 收发底层网络包，没装 Npcap 就打不开网卡。所以两台电脑各装一份，缺一台那一台就跑不起来。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="prep" data-answer="A">
+      <div class="qh"><div class="no">2</div><div class="qt">装 Npcap 到最后一步时，有一个勾选项必须勾上，是下面哪一个？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>Install Npcap in WinPcap API-compatible Mode（WinPcap 兼容模式）</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>Support loopback traffic</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>Restrict Npcap driver's access to Administrators only</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>一个都不用勾，一路点下一步就行</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 A</span>
+        <p>安装时要勾选 WinPcap API 兼容模式。不勾的话，程序枚举不到网卡，界面上的网卡下拉框是空的或者打开网卡直接失败。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="prep" data-answer="B">
+      <div class="qh"><div class="no">3</div><div class="qt">两台电脑之间应该怎么连？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>两台都连 WiFi，填对方家里的公网 IP</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>一根网线直连，或者接在同一台千兆交换机上</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>两台都开机就行，不用连线</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>必须经过家里的路由器转发才能通</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>画面在两台机器之间走网线二层直传，不经过路由器，也不经过互联网。推荐一根网线直连，或者两端接在同一台千兆交换机上。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="prep" data-answer="B">
+      <div class="qh"><div class="no">4</div><div class="qt">两台电脑的 IP 应该怎么设？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>不用设，插上网线就自动能通</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>两边设成同一个网段，比如主机 192.65.56.2、副机 192.65.56.1</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>两边必须设成不同网段，免得冲突</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>副机固定设成 192.168.1.1</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>两边要在同一个网段，前三段一样、最后一段不同。说明书里的示例就是主机 192.65.56.2、副机 192.65.56.1。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="prep" data-answer="B">
+      <div class="qh"><div class="no">5</div><div class="qt">电脑上没装 Npcap 会怎么样？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>没影响，程序自己带着</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>程序打不开网卡，发送和接收都用不了</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>只是画面会糊一点</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>会让卡密立刻失效</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>没装 Npcap 就打不开网卡。发送端配不了 ETHER 网卡，接收端会直接报「网卡/Npcap 打开失败」。这台机器等于用不了，和授权没有关系。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="prep" data-answer="B">
+      <div class="qh"><div class="no">6</div><div class="qt">两个程序要用什么权限启动？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>普通双击就行，不用管 UAC</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>两个都要以管理员身份运行，UAC 弹窗点「是」</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>只有发送端要管理员，接收端不用</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>要先退出杀毒软件才能启动</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>两个程序都需要管理员权限。双击时弹出 UAC，点「是」即可；用普通权限启动会直接失败。如果弹出 UAC 时点了「否」，表现就是双击没反应。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="prep" data-answer="B">
+      <div class="qh"><div class="no">7</div><div class="qt">两台电脑里，哪一台必须能上外网？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>副机</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>主机（发送端）</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>两台都必须能上外网</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>两台都不需要外网</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>只有发送端要卡密，发送端启动时要联网确认授权，所以主机必须能上外网。画面传输本身走局域网，占的是局域网带宽，和上外网是两回事。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="prep" data-answer="B">
+      <div class="qh"><div class="no">8</div><div class="qt">程序提示「打不开网卡」，最先该做什么？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>重装系统</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>先退出抓包软件、加速器、虚拟机网络桥接这类抢网卡的程序，再试一次</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>换一台电脑</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>把卡密重新输一遍</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>抓包类、加速器类、虚拟机网络桥接有时会占用同一块网卡。先退出这些程序再打开，是成本最低的一步。换卡密和这个问题完全无关。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 二、授权与卡密 ================= -->
+  <section>
+    <div class="sec-h"><h2>二、授权与卡密</h2><span>5 题，每题 4 分，共 20 分</span><span class="rule"></span></div>
+
+    <div class="q" data-sec="lic" data-answer="B">
+      <div class="qh"><div class="no">9</div><div class="qt">这套软件里，哪个程序需要卡密授权？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>发送端和接收端都要</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>只有发送端（主机）要</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>只有接收端要</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>两个都不要，装上就能用</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>只有发送端要卡密，接收端打开就是接收工作台，不需要卡密，也没有激活窗口。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="lic" data-answer="B">
+      <div class="qh"><div class="no">10</div><div class="qt">卡密的正确格式是？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>16 位，分成 4 组</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>36 位，通常写成 9 组、每组 4 位，中间横线可有可无</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>8 位纯数字</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>多少位都行，软件会自动识别</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>卡密是 36 位字符，写成 9 组每组 4 位。横线可有可无，直接粘 36 位连续字符也能识别，大小写都认。字符集里刻意去掉了 0、O、1、I、L、U 六个字符，所以不会有把 0 看成 O 的问题。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="lic" data-answer="B">
+      <div class="qh"><div class="no">11</div><div class="qt">卡密从哪里来？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>软件自带，装好就有</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>由管理员发放</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>在软件里点一下自动生成</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>自己编一个能过就行</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>卡密只有管理员那边能发。客户手上拿到的就是一串带横线的字符，抄错一位就会提示卡密错误。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="lic" data-answer="A">
+      <div class="qh"><div class="no">12</div><div class="qt">一张卡同一时间能绑几台电脑？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>1 台</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>2 台，主机副机各一台</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>3 台</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>不限台数</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 A</span>
+        <p>一张卡同时只绑一台机器。界面上写「授权设备 1 台」就是这个意思。在另一台上验证，会提示这张卡已绑定其他设备，要走换机流程。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="lic" data-answer="B">
+      <div class="qh"><div class="no">13</div><div class="qt">换了新电脑，正确做法是？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>找管理员重新买一张卡</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>在新电脑上输入同一张卡密，按钮会变成「在此设备上使用」，再点一次</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>先把旧电脑的硬盘拆过来</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>把新电脑的系统时间往前改</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>在新机器上输同一张卡密，程序发现这张卡还绑在旧机器上，按钮会变成「在此设备上使用」，下面显示还剩几次机会，再点一次就转过来了。旧电脑不用管，卖掉、坏掉都不影响。每张卡有 2 次自助换机机会，重装系统等同于换一台机器，同样消耗一次。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 三、发送端配置 ================= -->
+  <section>
+    <div class="sec-h"><h2>三、发送端配置</h2><span>7 题，每题 4 分，共 28 分</span><span class="rule"></span></div>
+
+    <div class="q" data-sec="send" data-answer="B">
+      <div class="qh"><div class="no">14</div><div class="qt">工作台里的「ETHER 网卡」应该选哪一块？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>随便选一块，软件会自动纠正</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>选接线接副机的那块网卡</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>选连 WiFi 的那块</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>选名字最短的那块</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>多网卡的机器要选接副机的那一块。选错的话，副机一帧都收不到，看起来就像推流没成功。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="send" data-answer="B">
+      <div class="qh"><div class="no">15</div><div class="qt">「目标 MAC 地址」这一栏填什么？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>主机自己的 MAC</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>副机接主机那块网卡的 MAC，用减号分隔，形如 AA-BB-CC-DD-EE-FF</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>路由器的 MAC</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>副机的 IP 地址</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>填副机那块网卡的 MAC。分隔符用减号、冒号或空格都行，也可以直接写 12 位连续字符（aabbccddeeff）。默认是广播地址，单机对单机时填上对方 MAC 更干净。</p>
+        <p>填 IP 不行——这一栏只认 MAC，填一串 IP 进去会被判成格式错误。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="send" data-answer="B">
+      <div class="qh"><div class="no">16</div><div class="qt">副机的 MAC 地址怎么查？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>看副机机箱上的贴纸</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>在副机上按 Win + R 输 cmd，再输 ipconfig /all，找接主机那块网卡的「物理地址」</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>打电话问宽带运营商</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>在主机上查就行，两台机器一样</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>在副机上打开命令行，用 ipconfig /all 看接主机那块网卡的「物理地址」，形如 A0-B1-C2-D3-E4-F5。要认准是哪块网卡，别抄成 WiFi 的。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="send" data-answer="B">
+      <div class="qh"><div class="no">17</div><div class="qt">推流工作台怎么进？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>主界面上有个「推流」按钮，点进去</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>到「关于」页，在 1.2 秒内连点版本标签 5 次，再输管理员给的口令</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>按 Ctrl + F11</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>双击右下角的托盘图标</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>主界面上没有推流按钮。要到「关于」页，在 1.2 秒内连点版本标签 5 次，弹出框里输口令。要点是快——点慢了没有反应，重新连点即可。Ctrl + F11 是把隐藏的窗口叫回来，不是进工作台。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="send" data-answer="B">
+      <div class="qh"><div class="no">18</div><div class="qt">第一次装机，下面哪个顺序是对的？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>先打开程序，再装 Npcap，最后设同网段</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>两台都装 Npcap → 设成同网段 → 用管理员身份打开程序输卡密激活 → 在两端选对接对方的网卡 → 开始推流、开始接收</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>先点开始推流，不行再装 Npcap</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>先输卡密，其他参数都可以后面再说</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>Npcap 是网卡通信的前提，没装程序打不开网卡；同网段是两台机器能通的前提；先激活才能进工作台配参数；网卡选对之后才开始推流和接收。顺序错了会卡在中间某一步，看起来像软件坏了。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="send" data-answer="B">
+      <div class="qh"><div class="no">19</div><div class="qt">主机是双显卡笔记本，外接显示器还开了 HDR。采集方式该怎么定？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>坚持用 DXGI，多试几次总会成功</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>用 GDI</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>把 HDR 开到更高，DXGI 就支持了</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>重装显卡驱动就能解决</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>DXGI 只支持主显示器，只支持常规 8 位色深，开 HDR 或 10bit 色深会失败，双显卡笔记本的独显输出也可能不支持。这种机器用 GDI。出厂默认就是 GDI，就是为了先保证一定能出画面；DXGI 连续三次启动失败，软件也会自动改回 GDI。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="send" data-answer="B">
+      <div class="qh"><div class="no">20</div><div class="qt">显示器是 144Hz，目标 FPS 填了 240，实际帧率会是多少？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>240，填多少跑多少</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>144 左右，等于显示器刷新率</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>72，正好一半</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>看网线长度，说不准</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>目标 FPS 高于刷新率时，实际帧率就等于刷新率，多出来的帧本来就是重复画面。这是物理上限，不是软件问题。看指标卡里的「采集 FPS」就是实际值。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 四、接收端 ================= -->
+  <section>
+    <div class="sec-h"><h2>四、接收端配置</h2><span>3 题，每题 4 分，共 12 分</span><span class="rule"></span></div>
+
+    <div class="q" data-sec="recv" data-answer="A">
+      <div class="qh"><div class="no">21</div><div class="qt">接收端的「ETHER 网卡」选哪一块？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>选接线接主机的那块</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>选连显示器的那块</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>随便选，能打开就行</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>选连 WiFi 的那块</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 A</span>
+        <p>两端都选接线接对方的那块。主机选接副机的，副机选接主机的，这一点两边是对称的。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="recv" data-answer="B">
+      <div class="qh"><div class="no">22</div><div class="qt">副机上有个软件要收这路视频，接收端的「目标 IP（UDP）」填什么？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>主机的 IP</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>127.0.0.1（本机回环），或者副机本机的网卡 IP</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>副机的公网 IP</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>必须留空，填了就收不到</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>要转发给副机本机上的软件，填 127.0.0.1 可以，填副机本机的网卡 IP（比如 192.65.56.1）也可以，两种都指向本机。目标端口要和对面软件监听的一致，常见是 2222。</p>
+        <p>填公网 IP 不行，那样视频进不到本机的软件里。确实不需要转发时，这两栏才留空。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="recv" data-answer="B">
+      <div class="qh"><div class="no">23</div><div class="qt">接收端的「重组超时(ms)」默认是 15，该怎么处理？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>调到 100 更稳</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>一般不要动，超过 40 会挤压帧缓冲</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>调到 0 效果最好</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>必须和发送端的某一项填成一样</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>默认 15ms，一般不要动。调大超过 40 会挤压帧缓冲，画面反而更容易卡。这一项和发送端没有对应项，不需要两边对齐。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 五、排错与合规 ================= -->
+  <section>
+    <div class="sec-h"><h2>五、排错与合规</h2><span>2 题，每题 4 分，共 8 分</span><span class="rule"></span></div>
+
+    <div class="q" data-sec="ops" data-answer="B">
+      <div class="qh"><div class="no">24</div><div class="qt">副机上一直是黑的、没有任何画面，第一步应该查什么？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>直接重装副机系统</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>先看发送端是不是显示「推流中」、采集 FPS 是否大于 0，再核对两端网卡是不是都选了接对方的那块</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>找管理员换一张卡密</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>把 JPEG 质量调到最低</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>先确认发送端真的在推流、采集 FPS 大于 0，再看两端网卡有没有选对，然后查目标 MAC 填得对不对（可以先填广播地址排除这一项）。接收端有接收 FPS 但预览还是黑的，就看预览开关有没有勾上。黑屏和卡密没有关系。</p>
+      </div>
+    </div>
+
+    <div class="q" data-sec="ops" data-answer="B">
+      <div class="qh"><div class="no">25</div><div class="qt">这套软件的画面传输能不能当保密通道用？</div></div>
+      <div class="opts">
+        <button class="opt" data-k="A"><span class="k">A</span><span>可以，全程加密</span></button>
+        <button class="opt" data-k="B"><span class="k">B</span><span>不能，传输本身不提供端到端加密</span></button>
+        <button class="opt" data-k="C"><span class="k">C</span><span>可以，因为画面不上传服务器</span></button>
+        <button class="opt" data-k="D"><span class="k">D</span><span>只有卡密那部分是加密的，画面也一起加密</span></button>
+      </div>
+      <div class="verdict"></div>
+      <div class="ans"><span class="lbl">正确答案 B</span>
+        <p>画面只在你自己两台设备之间点对点传，不上传、不留存，但传输本身不提供端到端加密，不能当保密通道用。授权校验只传卡密、机器标识和必要的时间戳，不采集屏幕内容。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Cloud Waves · 义务教育复核 · 25 道题 100 分<br>
+    每道题的答案都对着说明书里的实际界面和配置项写的，没有编造内容。
+  </footer>
+</div>
+
+<script>
+(function () {
+  var qs = Array.prototype.slice.call(document.querySelectorAll('.q'));
+  var TOTAL = qs.length;
+  var PER = 4;                    // 每题 4 分
+  var submitted = false;
+
+  var SEC_NAME = {
+    prep: '装机准备',
+    lic:  '授权与卡密',
+    send: '发送端配置',
+    recv: '接收端配置',
+    ops:  '排错与合规'
+  };
+  var SEC_ORDER = ['prep', 'lic', 'send', 'recv', 'ops'];
+
+  var elAnswered = document.getElementById('s-answered');
+  var elBox      = document.getElementById('s-box');
+  var elScore    = document.getElementById('s-score');
+  var elResult   = document.getElementById('result');
+  var btnSubmit  = document.getElementById('btn-submit');
+  var btnRetry   = document.getElementById('btn-retry');
+
+  function countAnswered() {
+    var n = 0;
+    qs.forEach(function (q) { if (q.dataset.pick) n++; });
+    return n;
+  }
+  function refreshBar() {
+    elAnswered.textContent = countAnswered();
+  }
+
+  // ---------- 选题（不判对错，可改选） ----------
+  qs.forEach(function (q) {
+    var opts = Array.prototype.slice.call(q.querySelectorAll('.opt'));
+    opts.forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        if (submitted) return;
+        opts.forEach(function (o) { o.classList.remove('selected'); });
+        opt.classList.add('selected');
+        q.dataset.pick = opt.dataset.k;
+        refreshBar();
+      });
+    });
+  });
+
+  // ---------- 交卷 ----------
+  function levelOf(score) {
+    if (score >= 80) return { lv: '人类朋友', txt: '欢迎你，我的人类朋友。' };
+    return { lv: '傻逼', txt: '傻逼' };
+  }
+
+  function renderResult(score, right, secStat) {
+    document.getElementById('r-score').textContent = score;
+    document.getElementById('r-right').textContent = right;
+
+    var lv = levelOf(score);
+    document.getElementById('r-level').textContent = lv.lv;
+    var band = document.getElementById('r-band');
+    band.className = 'band' + (lv.lv === '傻逼' ? ' huge' : '');
+    band.innerHTML = lv.txt;
+
+    // 板块明细
+    var rows = '';
+    SEC_ORDER.forEach(function (k) {
+      var s = secStat[k];
+      if (!s) return;
+      var rate = s.right / s.all;
+      var pct = Math.round(rate * 100);
+      var cls = rate >= 0.8 ? '' : (rate >= 0.5 ? 'mid' : 'low');
+      rows += '<tr>'
+        + '<td>' + SEC_NAME[k] + '</td>'
+        + '<td class="n">' + s.all + ' 题</td>'
+        + '<td><div style="display:flex;align-items:center;gap:10px">'
+        + '<div class="bar ' + cls + '" style="flex:1"><i style="width:' + pct + '%"></i></div>'
+        + '<span style="font-size:12.5px;color:#68727f;min-width:34px">' + pct + '%</span>'
+        + '</div></td>'
+        + '<td class="n">' + (s.right * PER) + ' / ' + (s.all * PER) + '</td>'
+        + '</tr>';
+    });
+    document.getElementById('r-table').innerHTML = rows;
+
+    elResult.classList.add('show');
+    elBox.style.display = '';
+    elScore.textContent = score;
+    btnSubmit.style.display = 'none';
+    btnRetry.style.display = '';
+    elResult.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function submit() {
+    var left = TOTAL - countAnswered();
+    if (left > 0) {
+      var ok = window.confirm('还有 ' + left + ' 题没作答，没答的按错处理。确定交卷？');
+      if (!ok) return;
+    }
+    submitted = true;
+
+    var score = 0, right = 0;
+    var secStat = {};
+
+    qs.forEach(function (q) {
+      var pick = q.dataset.pick || '';
+      var answer = q.dataset.answer;
+      var isRight = pick === answer;
+
+      var s = q.dataset.sec;
+      if (!secStat[s]) secStat[s] = { right: 0, all: 0 };
+      secStat[s].all++;
+      if (isRight) { secStat[s].right++; right++; score += PER; }
+
+      q.classList.add(isRight ? 'done-ok' : 'done-bad');
+
+      var opts = Array.prototype.slice.call(q.querySelectorAll('.opt'));
+      opts.forEach(function (o) {
+        o.disabled = true;
+        o.classList.remove('selected');
+        if (o.dataset.k === answer) o.classList.add(isRight ? 'ok' : 'miss');
+        else if (o.dataset.k === pick) o.classList.add('bad');
+      });
+
+      var v = q.querySelector('.verdict');
+      v.textContent = pick
+        ? (isRight ? '答对' : '答错，正确答案已标绿')
+        : '未作答，正确答案已标绿';
+      v.className = 'verdict ' + (isRight ? 'ok' : 'bad');
+
+      q.querySelector('.ans').classList.add('show');
+    });
+
+    renderResult(score, right, secStat);
+  }
+
+  btnSubmit.addEventListener('click', submit);
+
+  // ---------- 重做 ----------
+  btnRetry.addEventListener('click', function () {
+    submitted = false;
+    qs.forEach(function (q) {
+      delete q.dataset.pick;
+      q.classList.remove('done-ok', 'done-bad');
+      q.querySelector('.ans').classList.remove('show');
+      var v = q.querySelector('.verdict');
+      v.textContent = '';
+      v.className = 'verdict';
+      Array.prototype.slice.call(q.querySelectorAll('.opt')).forEach(function (o) {
+        o.disabled = false;
+        o.classList.remove('selected', 'ok', 'bad', 'miss');
+      });
+    });
+    elResult.classList.remove('show');
+    elBox.style.display = 'none';
+    btnSubmit.style.display = '';
+    btnRetry.style.display = 'none';
+    refreshBar();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  refreshBar();
+})();
+</script>
+</body>
+</html>
